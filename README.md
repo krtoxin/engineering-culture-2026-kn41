@@ -1,3 +1,5 @@
+[![CI](https://github.com/krtoxin/engineering-culture-2026-kn41/actions/workflows/ci.yml/badge.svg)](https://github.com/krtoxin/engineering-culture-2026-kn41/actions/workflows/ci.yml)
+
 # Афіша подій
 
 Невеликий веб-сервіс, де зібрані події студентського життя: лекції гостей,
