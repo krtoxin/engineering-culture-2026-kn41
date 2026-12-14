@@ -74,6 +74,19 @@ curl http://127.0.0.1:8000/items
 
 Події зберігаються в пам'яті, тому після перезапуску список знову порожній.
 
+## Запуск з релізу
+
+Якщо Python ставити не хочеться, сервіс можна підняти з готового образу.
+Потрібен лише Docker:
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/krtoxin/engineering-culture-2026-kn41:v0.1.0
+```
+
+На Mac з Apple Silicon додайте `--platform linux/amd64` одразу після `run`.
+Перевірка та сама: `curl http://127.0.0.1:8000/health` покаже `"version": "0.1.0"`.
+Список версій і що в них змінилось є в [CHANGELOG.md](CHANGELOG.md).
+
 ## Тести і лінтер
 
 ```bash
@@ -92,7 +105,7 @@ make build     зібрати Docker-образ
 make clean     прибрати .venv і кеші
 ```
 
-`make build` зараз падає, бо `Dockerfile` ще не дописаний.
+`make build` збирає локальний образ `starter-service:dev`.
 
 ## Змінні оточення
 
