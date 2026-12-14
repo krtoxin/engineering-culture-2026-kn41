@@ -1,0 +1,8 @@
+# Хуки, які ганяються перед кожним комітом. Версія ruff тут та сама, що й у
+# pyproject.toml, щоб хук і `make lint` не сперечались між собою.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
