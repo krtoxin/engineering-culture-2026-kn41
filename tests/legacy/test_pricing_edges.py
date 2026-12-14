@@ -42,7 +42,7 @@ def test_line_with_negative_price_is_ignored():
 
 
 def test_single_item_costs_its_price():
-    assert calculate_order_total(one_line(70), "regular", None, "local") == 71
+    assert calculate_order_total(one_line(70), "regular", None, "local") == 70
 
 
 def test_total_is_rounded_to_cents():
