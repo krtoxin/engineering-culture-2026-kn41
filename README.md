@@ -80,11 +80,13 @@ curl http://127.0.0.1:8000/items
 Потрібен лише Docker:
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/krtoxin/engineering-culture-2026-kn41:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/krtoxin/engineering-culture-2026-kn41:v0.1.1
 ```
 
+З версії 0.1.1 `APP_ENV` обов'язкова, без неї контейнер не стартує. Як це виглядало і як відкотитись на 0.1.0, описано в [docs/rollback.md](docs/rollback.md).
+
 На Mac з Apple Silicon додайте `--platform linux/amd64` одразу після `run`.
-Перевірка та сама: `curl http://127.0.0.1:8000/health` покаже `"version": "0.1.0"`.
+Перевірка та сама: `curl http://127.0.0.1:8000/health` покаже `"version": "0.1.1"`.
 Список версій і що в них змінилось є в [CHANGELOG.md](CHANGELOG.md).
 
 ## Тести і лінтер
