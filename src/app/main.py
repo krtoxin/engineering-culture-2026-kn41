@@ -1,6 +1,9 @@
 """HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
 
-from fastapi import FastAPI, HTTPException
+import os
+import secrets
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 
 from app import __version__
 from app.config import settings
@@ -54,7 +57,21 @@ def get_item(item_id: int) -> Item:
     return item
 
 
-@app.delete("/items/{item_id}", status_code=204)
+def require_admin_key(x_admin_key: str = Header(default="")) -> None:
+    """Пускає далі лише з ключем адміністратора афіші з оточення.
+
+    Без ADMIN_API_KEY видалення вимкнене (503): краще ніхто не видаляє, ніж
+    видаляє будь-хто. Ключ окремий від INTERNAL_API_KEY, бо скрипту розсилки
+    видаляти події не треба.
+    """
+    expected = os.getenv("ADMIN_API_KEY", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="ADMIN_API_KEY не задано, видалення вимкнене")
+    if not secrets.compare_digest(x_admin_key, expected):
+        raise HTTPException(status_code=401, detail="Потрібен ключ адміністратора")
+
+
+@app.delete("/items/{item_id}", status_code=204, dependencies=[Depends(require_admin_key)])
 def delete_item(item_id: int) -> None:
     if not storage.delete(item_id):
         raise HTTPException(status_code=404, detail="Запис не знайдено")
