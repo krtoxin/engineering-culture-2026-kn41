@@ -48,7 +48,7 @@ CI в GitHub Actions, а реліз збирає образ і кладе йог
 ### Чи достатньо добре
 
 Що працює, кажуть перевірки, а не відчуття: тести на ключі в CI на кожен pull
-request, Dependabot alerts на вкладці Security, пошук секретів по історії перед кожним
+request, Dependabot alerts на вкладці Security, прогін gitleaks перед кожним
 релізом. До документа повертаюсь, коли з'являється нова залежність або новий
 секрет, коли сервіс отримає справжнє сховище чи публічний деплой, і на ЛР8.
 
@@ -63,33 +63,25 @@ request, Dependabot alerts на вкладці Security, пошук секрет
 
 ### Чим шукала
 
-Docker на моєму ноутбуці немає, тому образ gitleaks не запускала, а пройшла
-історію запасним шляхом з умови, пошуком через
-`git log -p` по всіх гілках:
-
 ```bash
-git log -p --all | grep -n -i -E "(api_key|token|secret|password)[[:space:]]*=" | head
+docker run --rm -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact -v
 ```
 
-Вивід (значення замінене на `REDACTED`, бо ця команда показує ключ відкрито):
+Запускала в Codespaces. Сканер пройшов 99 комітів (`leaks found: 3`) і знайшов
+той самий рядок `src/app/summary.py:14` у трьох: у коміті з гілки курсу
+(`d7b1a6e`), у моєму cherry-pick (`bfde410`) і в коміті, яким pull request #29
+приніс ключ у `main`. Вивід для коміту з `main` (без `Author`, `Email`, `Date`
+і `Fingerprint`):
 
 ```
-78:+INTERNAL_API_KEY = "REDACTED"
-201:+INTERNAL_API_KEY = "REDACTED"
-5518:+            token = json.loads(response.read().decode("utf-8")).get("token")
-6064:+    token = challenge_token(repo)
+Finding:     INTERNAL_API_KEY = "REDACTED"
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.903056
+File:        src/app/summary.py
+Line:        14
+Commit:      de17fcbbe0904ffe8c247d3af73c3a83b26304da
 ```
-
-Справжня знахідка одна, `INTERNAL_API_KEY` у `src/app/summary.py`, решта рядків
-це код валідатора в `tools/check.py`, без значень. Які коміти містять цей рядок:
-
-```bash
-git log --all --format="%H %s" -S'INTERNAL_API_KEY = "'
-```
-
-Три коміти: у гілці курсу, у моєму cherry-pick і той, яким pull request #29
-приніс ключ у `main`. Цей пошук за словами слабший за сканер: секрет без
-ключового слова в назві він би пропустив. Для ключа виклику його досить.
 
 Коміт у `main`, у якому ключ з'явився:
 
@@ -132,7 +124,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "X-Internal-Key: <старий кл�
 
 ### Чому видалення наступним комітом не рятує
 
-Pull request #30 прибрав ключ з файла, але не з історії. Пошук після
+Pull request #30 прибрав ключ з файла, але не з історії. Сканер після
 злиття знаходить те саме з тим самим хешем, а `git show <хеш>` покаже ключ
 будь-кому. Об'єкт коміту лишається в `main`, у кожному клоні, у форках і в
 кеші раннера. Тому порядок один: відкликати, потім прибрати з дерева, і лише
