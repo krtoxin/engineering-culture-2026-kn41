@@ -2,7 +2,7 @@
 
 ## Статус
 
-Прийнято, 19.12.2026, https://github.com/krtoxin/engineering-culture-2026-kn41/pull/PR_NUMBER
+Прийнято, 19.12.2026, https://github.com/krtoxin/engineering-culture-2026-kn41/pull/39
 
 Саме рішення в коді приїхало раніше, pull request #32.
 
