@@ -1,5 +1,6 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар сервісу: ендпойнти афіші, /health і /metrics."""
 
+import logging
 import os
 import secrets
 
@@ -8,19 +9,28 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus
+from app.observability import log_event, metrics, observe_requests
 from app.storage import storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+app.middleware("http")(observe_requests)
 app.include_router(summary_router)
+
+log_event(logging.INFO, "service.start", app_name=settings.app_name, app_env=settings.app_env)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def read_metrics() -> dict:
+    """Лічильники запитів, розбивка за кодами відповіді і p50/p95 тривалості в мс."""
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
@@ -45,7 +55,7 @@ def list_items(
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event(logging.INFO, "item.created", item_id=item.id)
     return item
 
 

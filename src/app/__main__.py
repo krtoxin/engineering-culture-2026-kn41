@@ -21,6 +21,9 @@ def main() -> None:
         port=settings.port,
         log_level=settings.log_level,
         reload=settings.reload,
+        # Запити логує middleware у JSON. Власний access-лог uvicorn писав би
+        # кожен запит удруге, ще й звичайним текстом.
+        access_log=False,
     )
 
 
