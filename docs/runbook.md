@@ -98,3 +98,43 @@ docker run -d --name afisha -p 8000:8000 ghcr.io/krtoxin/engineering-culture-202
 ```
 
 Після цього `curl http://127.0.0.1:8000/health` має показати `"version": "0.1.0"`.
+
+## Сервіс віддає 500
+
+Так виглядала аварія з [постмортему 2026-12-20](postmortems/2026-12-20-items-500.md):
+`/health` відповідає 200, а частина запитів падає з 500.
+
+Як побачити. Скільки 500 у лозі, коли була перша і що каже `/metrics`:
+
+```bash
+grep -c '"status": 500' service.log
+grep '"status": 500' service.log | head -1
+curl -s http://127.0.0.1:8000/metrics
+```
+
+Поле `error` у рядку помилки це клас винятку. Де саме впало, показує перше
+трасування в тому самому файлі, рядки з `src/app` і останній рядок:
+
+```bash
+grep -m1 -A100 'Traceback' service.log | grep -E 'src/app|Error:'
+```
+
+Що зробити першим. Не лагодити на місці, а відкотити останню зміну, після
+якої почались 500, окремою гілкою і через PR:
+
+```bash
+git log --oneline -5 main
+git switch -c fix/revert-broken-change
+git revert --no-edit <хеш коміту>
+git push -u origin HEAD
+```
+
+Після злиття перезапустити сервіс з `main` і переконатися, що 500 більше немає:
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000; echo $?
+python3 tools/load.py --seconds 120
+```
+
+У звіті навантаження не має бути рядка `500`. Причину розбирати вже після
+відновлення і записати постмортем у `docs/postmortems/`.
