@@ -17,3 +17,6 @@ htmlcov/
 # Логи прогонів сервісу, у git не потрапляють
 *.log
 *.log.err
+
+# Копії експорту з GET /reports/export.csv
+exports/
