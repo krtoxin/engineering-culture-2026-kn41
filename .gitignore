@@ -13,3 +13,7 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# Логи прогонів сервісу, у git не потрапляють
+*.log
+*.log.err
