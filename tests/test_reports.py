@@ -62,3 +62,14 @@ def test_export_keeps_copy_in_export_dir(tmp_path):
     saved = tmp_path / "exports" / "december.csv"
     assert response.status_code == 200
     assert saved.read_bytes().decode("utf-8") == response.text
+
+
+@pytest.mark.parametrize("name", ["../escape.csv", "{tmp}/escape.csv", "nested/escape.csv"])
+def test_export_does_not_write_outside_export_dir(tmp_path, name):
+    filename = name.format(tmp=tmp_path)
+
+    response = client.get("/reports/export.csv", params={"filename": filename})
+
+    assert response.status_code == 400
+    assert not (tmp_path / "escape.csv").exists()
+    assert not (tmp_path / "exports" / "nested").exists()

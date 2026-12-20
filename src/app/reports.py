@@ -2,11 +2,12 @@
 
 import csv
 import io
-import os
+import re
 from abc import ABC, abstractmethod
 from collections import Counter
+from pathlib import Path
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 
 from app.models import Item
 from app.storage import storage
@@ -15,6 +16,9 @@ router = APIRouter(prefix="/reports")
 
 FIELDS = ("id", "title", "status", "created_at")
 EXPORT_DIR = "exports"
+# Лише ім'я файла з .csv в кінці: без скісних рисок і без "..", тому параметр
+# запиту не може вивести запис за теку експорту.
+SAFE_FILENAME = re.compile(r"[\w-][\w.-]*\.csv")
 
 
 def _as_row(item: Item) -> list[str]:
@@ -58,8 +62,13 @@ def summary() -> dict[str, int]:
 @router.get("/export.csv")
 def export_csv(filename: str = "items.csv") -> Response:
     """Віддає CSV і лишає копію у теці експорту."""
+    if ".." in filename or not SAFE_FILENAME.fullmatch(filename):
+        raise HTTPException(
+            status_code=400,
+            detail="filename має бути просто ім'ям файла .csv, без шляху",
+        )
     content = ReportFormatterFactory.create("csv").render(storage.list_all())
-    os.makedirs(EXPORT_DIR, exist_ok=True)
-    with open(os.path.join(EXPORT_DIR, filename), "w", encoding="utf-8", newline="") as handle:
-        handle.write(content)
+    export_dir = Path(EXPORT_DIR)
+    export_dir.mkdir(exist_ok=True)
+    (export_dir / filename).write_text(content, encoding="utf-8", newline="")
     return Response(content=content, media_type="text/csv")
